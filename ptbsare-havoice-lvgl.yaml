@@ -331,9 +331,9 @@ substitutions:
 
   project_version: "2026.12.17"
 
-  media_http_buffer_size: "250000"
-  speaker_buffer_duration: 200ms
-  lvgl_buffer_size: 50%   # 回测：低缓冲是否导致屏幕不渲染
+  media_http_buffer_size: "65536"
+  speaker_buffer_duration: 120ms
+  lvgl_buffer_size: 25%
 
 ###### Hardware Specific Configuration ######
 
@@ -502,11 +502,12 @@ esp32:
     advanced:
       execute_from_psram: true
 
-power_management:
-  - platform: esp32_power_management
-    min_frequency: 160MHz
-    max_frequency: 240MHz
-    enable_light_sleep: false
+# 移除动态调频：保证音频/DMA 时序稳定
+#power_management:
+#  - platform: esp32_power_management
+#    min_frequency: 160MHz
+#    max_frequency: 240MHz
+#    enable_light_sleep: false
 
 psram:
   ignore_not_found: false # Require PSRAM; enables PSRAM-aware network buffers.
@@ -621,7 +622,7 @@ display:
     dimensions:
       width: 480
       height: 480
-    pixel_mode: 18bit
+    pixel_mode: 16bit
     color_order: RGB
     invert_colors: false
     pclk_frequency: 16MHz
@@ -900,6 +901,7 @@ api:
           - script.execute: weather_forecast_failed
 
 ota:
+  - platform: web_server      # 备用刷机通道（HTTP），不受 OTA 密码影响
   - platform: esphome
     id: ota_esphome
     password: "0d079d5b9630d8bb9d7825d22745ae62"   # 沿用旧固件的 OTA 密码
@@ -1569,7 +1571,7 @@ media_player:
     media_pipeline:
       speaker: media_resampling_speaker
       format: FLAC
-      num_channels: 2
+      num_channels: 1
       sample_rate: 48000
       sources:
         - media_http_source
@@ -7544,7 +7546,6 @@ lvgl:
   bottom_layer:
     bg_color: 0x000000
   buffer_size: ${lvgl_buffer_size}
-  byte_order: ${lvgl_byte_order}
   # on_idle:
     # - timeout: 1s
       # then:

@@ -36,6 +36,19 @@ ota:
   - platform: esphome
     password: "0d079d5b9630d8bb9d7825d22745ae62"
 
+output:
+  - platform: ledc
+    pin: GPIO13
+    id: backlight_output
+
+light:
+  - platform: monochromatic
+    id: led
+    name: "LCD Backlight"
+    output: backlight_output
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+
 spi:
   id: spi_bus
   clk_pin: GPIO38
