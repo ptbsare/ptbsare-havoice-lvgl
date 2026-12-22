@@ -517,6 +517,9 @@ psram:
 #network:                      # 高占用网络缓冲(512KB TCP窗口/LX buffers)先关掉
 #  enable_high_performance: true
 
+debug:
+  update_interval: 60s   # 定期输出 free heap / PSRAM，定位内存问题
+
 logger:
   hardware_uart: UART0     # CH340 接在 UART0，便于串口调试
   level: DEBUG
@@ -733,6 +736,15 @@ esphome:
   min_version: 2026.12.0
   name_add_mac_suffix: false
   on_boot:
+    # 启动后强制重应用当前 UI 主题：绕过 current_uimode 守卫，
+    # 解决 Default/Dark/Grey 主题样式未生效、退回 LVGL 默认配色(绿/品红)的问题
+    - priority: -90
+      then:
+        - delay: 6s
+        - lambda: |-
+            id(current_uimode)[0] = '\0';
+        - script.execute: set_uimode
+        - script.execute: draw_display
     # The existing Sendspin source enables the native controller role. Keep
     # registration guarded so omitting the optional package still works.
     - priority: -100
