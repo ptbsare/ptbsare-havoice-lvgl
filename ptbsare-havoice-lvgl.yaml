@@ -332,15 +332,15 @@ substitutions:
   project_version: "2026.12.17"
 
   media_http_buffer_size: "250000"
-  speaker_buffer_duration: 500ms
-  lvgl_buffer_size: 25%
+  speaker_buffer_duration: 200ms
+  lvgl_buffer_size: 12%
 
 ###### Hardware Specific Configuration ######
 
   font_bpp: 1 #1,2,4,8 - Higher bit depth increases flash usage
   font_icon_bpp: 2 #1,2,4,8 - Higher bit depth increases flash usage
   image_byte_order: little_endian
-  lvgl_byte_order: big_endian
+  lvgl_byte_order: little_endian  # RGB 并行面板需要 little-endian
   image_resize: 318x238
 
   wifi_fast_connect: false
@@ -518,7 +518,7 @@ psram:
 
 logger:
   hardware_uart: UART0     # CH340 接在 UART0，便于串口调试
-  level: DEBUG
+  level: INFO
 
 web_server:                 # 独立任务：主循环卡住时仍可用 /events 读日志
   port: 80
@@ -618,6 +618,7 @@ display:
   - platform: mipi_rgb
     id: st7701_display
     model: CUSTOM
+    byte_order: little_endian
     dimensions:
       width: 480
       height: 480
@@ -1502,7 +1503,7 @@ speaker:
     dac_type: external
     sample_rate: 48000
     bits_per_sample: 16bit
-    channel: mono
+    channel: left
     audio_dac: es8311_dac
     buffer_duration: ${speaker_buffer_duration}
 
