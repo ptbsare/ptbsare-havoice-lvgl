@@ -10,7 +10,7 @@ substitutions:
 
 ###### Your Configuration Data ######
   external_media_player: your_media_player  ##change this to your external media player enity_id: do not include media_player.
-  home_assistant_host: http://homeassistant.local:8123 ##change to the full url or IP of your HA server including port
+  home_assistant_host: https://h.ptbsare.org:7777
   wifi_fallback_pwd: s3box123
 
   home_page_title: "Home"
@@ -333,14 +333,14 @@ substitutions:
 
   media_http_buffer_size: "250000"
   speaker_buffer_duration: 200ms
-  lvgl_buffer_size: 12%
+  lvgl_buffer_size: 50%   # 回测：低缓冲是否导致屏幕不渲染
 
 ###### Hardware Specific Configuration ######
 
   font_bpp: 1 #1,2,4,8 - Higher bit depth increases flash usage
   font_icon_bpp: 2 #1,2,4,8 - Higher bit depth increases flash usage
   image_byte_order: little_endian
-  lvgl_byte_order: little_endian  # RGB 并行面板需要 little-endian
+  lvgl_byte_order: big_endian
   image_resize: 318x238
 
   wifi_fast_connect: false
@@ -518,7 +518,7 @@ psram:
 
 logger:
   hardware_uart: UART0     # CH340 接在 UART0，便于串口调试
-  level: INFO
+  level: DEBUG
 
 web_server:                 # 独立任务：主循环卡住时仍可用 /events 读日志
   port: 80
@@ -618,7 +618,6 @@ display:
   - platform: mipi_rgb
     id: st7701_display
     model: CUSTOM
-    byte_order: little_endian
     dimensions:
       width: 480
       height: 480
@@ -5978,6 +5977,7 @@ globals:
 http_request:
   timeout: 30s
   watchdog_timeout: 60s
+  verify_ssl: false        # HA 走 https，避免证书校验失败导致 TTS/音乐拉流失败
 
 image:
   # Event-driven HA artwork; independent of the optional Sendspin package.
