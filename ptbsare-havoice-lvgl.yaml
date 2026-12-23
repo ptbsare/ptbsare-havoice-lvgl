@@ -333,7 +333,7 @@ substitutions:
 
   media_http_buffer_size: "65536"
   speaker_buffer_duration: 120ms
-  lvgl_buffer_size: 25%
+  lvgl_buffer_size: 12%   # 1/8屏缓冲(58KB内部RAM)；25%=115KB会榨干heap，75%整屏PSRAM分配失败
 
 ###### Hardware Specific Configuration ######
 
@@ -341,7 +341,7 @@ substitutions:
   font_icon_bpp: 2 #1,2,4,8 - Higher bit depth increases flash usage
   image_byte_order: little_endian
   lvgl_byte_order: big_endian
-  image_resize: 318x238
+  image_resize: 200x150   # 原318x238: 23张图占~3.5MB(flash+PSRAM)，缩小释放内存
 
   wifi_fast_connect: false
   wifi_power_save_mode: LIGHT #NONE, LIGHT(default for esp32), HIGH
@@ -383,14 +383,14 @@ substitutions:
   media_switcher_height: 20
 
   # Native artwork reserves two RGB565 frame buffers at this size.
-  sendspin_artwork_resize: 320x180
+  sendspin_artwork_resize: 240x135
   sendspin_text_inset: 8
   sendspin_text_width: 234
   sendspin_title_height: 28
   sendspin_artist_height: 22
 
   # External HA now-playing layout matches the internal media view.
-  external_artwork_resize: 320x180
+  external_artwork_resize: 240x135
   external_text_inset: 8
   external_text_width: 234
   external_title_height: 28
@@ -849,7 +849,7 @@ esphome:
     version: ${project_version}
 
 api:
-  max_connections: 8          # 默认5容易被残留连接占满
+  max_connections: 4          # 默认5容易被残留连接占满
   on_client_connected:
     - lambda: id(api_connection) = true;
     - lvgl.widget.show: lbl_api
@@ -949,6 +949,32 @@ time:
           - script.execute: time_update
 
 interval:
+  # 兜底：即使 Home Assistant 未连接，也保持唤醒词引擎运行
+  # （原逻辑要求 voice_assistant.connected 才启动 mww，HA 掉线就再也叫不醒）
+  - interval: 20s
+    then:
+      - if:
+          condition:
+            and:
+              - not:
+                  micro_wake_word.is_running
+              - switch.is_off: mute_switch
+              - not:
+                  microphone.is_muted: box_mic
+              - lambda: return !id(global_is_assisting);
+          then:
+            - lambda: |-
+                ESP_LOGW("wake_fallback", "mww not running, restarting");
+            - micro_wake_word.start:
+  # 内存监控：内部RAM / PSRAM 余量（诊断 heap 枯竭类问题）
+  - interval: 30s
+    then:
+      - lambda: |-
+          ESP_LOGD("mem", "int_free=%u int_maxblk=%u psram_free=%u psram_maxblk=%u",
+            (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+            (unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+            (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM),
+            (unsigned) heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
   # Only HA position needs a display clock; Sendspin's native sensor supplies its own.
   # Paused/stopped views and all buttons/volume are updated by events.
   - interval: 1s
